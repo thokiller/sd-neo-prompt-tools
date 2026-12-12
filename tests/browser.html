@@ -1,0 +1,47 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Neo Prompt Tools test fixture</title>
+<link rel="stylesheet" href="../style.css">
+<div id="txt2img_prompt"><textarea></textarea></div>
+<div id="txt2img_neg_prompt"><textarea></textarea></div>
+<div id="img2img_prompt"><textarea></textarea></div>
+<div id="img2img_neg_prompt"><textarea></textarea></div>
+<script>
+    const opts = { prompt_tools_popular: true, prompt_tools_validate_loras: true };
+    function gradioApp() { return document; }
+    function onUiLoaded(callback) { document.addEventListener("DOMContentLoaded", callback); }
+    function updateInput(input) { input.dispatchEvent(new Event("input", { bubbles: true })); }
+    if (!location.search.includes("live")) {
+        let whitelist = [];
+        const normalize = value => value.toLowerCase().replace(/_/g, " ").replace(/\s+/g, " ").trim();
+        window.fetch = async (url, options = {}) => {
+            let data;
+            if (url.endsWith("/spelling/whitelist")) {
+                if (options.method === "POST") {
+                    const request = JSON.parse(options.body);
+                    const entry = normalize(request.entry);
+                    whitelist = request.remove ? whitelist.filter(word => word !== entry) : [...new Set([...whitelist, entry])];
+                }
+                data = { entries: whitelist };
+            } else if (url.endsWith("/spelling/check")) {
+                const request = JSON.parse(options.body);
+                const known = new Set(["anthro", "quality", "that", "beautiful", "stockings", "black stockings"]);
+                const mappings = { anto: ["anthro"], qaulity: ["quality"], thast: ["that"], beuatiful: ["beautiful"] };
+                data = {
+                    corrections: Object.fromEntries(request.words.filter(word => word.length >= 3 && !known.has(word) && !whitelist.includes(word))
+                        .map(word => [word, mappings[word] || []])),
+                    accepted_tags: request.tags.filter(tag => known.has(normalize(tag)) || whitelist.includes(normalize(tag))),
+                };
+            } else if (url.endsWith("/spelling")) {
+                data = { sources: ["EnglishDictionary.csv", "e621.csv"] };
+            } else {
+                data = {
+                    loras: ["known", "Alpine", "alpha", "Beta", "Zebra", "cat_A", "example", "portrait"],
+                    usage: { "black stockings": 3, "black hair": 2, "blue eyes": 1, "<lora:alpine>": 3, "<lora:cat_a>": 10 },
+                };
+            }
+            return { ok: true, json: async () => data };
+        };
+    }
+</script>
+<script src="../javascript/prompt_tools.js"></script>
