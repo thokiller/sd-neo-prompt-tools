@@ -101,3 +101,7 @@ restart Forge after installing.
 - Complex nested prompt syntax is kept inside a single chip; plain-tag popularity tracking
   deliberately ignores complex expressions.
 - Undo in the prompt box is managed by the browser/Forge rather than a separate chip history.
+
+## License
+
+GNU General Public License, version 3. See [LICENSE](LICENSE).
